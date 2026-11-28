@@ -113,8 +113,23 @@ body {
   transform: translate(-50%, -50%);
   border: 5px solid white;
   border-radius: 50%;
-  background: #e33;
-  box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.35);
+  background: rgb(255, 0, 0);
+  box-shadow: 0 0 0 8px rgba(255, 0, 0, 0.35);
+  animation: calibration-rgb 1.5s linear infinite;
+}
+@keyframes calibration-rgb {
+  0%, 100% {
+    background: rgb(255, 0, 0);
+    box-shadow: 0 0 0 8px rgba(255, 0, 0, 0.35);
+  }
+  33.333% {
+    background: rgb(0, 255, 0);
+    box-shadow: 0 0 0 8px rgba(0, 255, 0, 0.35);
+  }
+  66.666% {
+    background: rgb(0, 0, 255);
+    box-shadow: 0 0 0 8px rgba(0, 0, 255, 0.35);
+  }
 }
 .gaze-guide {
   position: fixed;
