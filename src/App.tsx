@@ -24,6 +24,7 @@ export default function App() {
   const [calibrationStep, setCalibrationStep] = useState<number | null>(null);
   const [calibrationMessage, setCalibrationMessage] = useState('');
   const [gazePoint, setGazePoint] = useState<ScreenPoint | null>(null);
+  const [gazeSelectionPending, setGazeSelectionPending] = useState(false);
   const [hasDetectedEyes, setHasDetectedEyes] = useState(false);
   const featureSamples = useRef<GazeFeature[]>([]);
   const calibrationSamples = useRef<CalibrationSample[]>([]);
@@ -84,6 +85,10 @@ export default function App() {
     setGazePoint(point);
   }, []);
 
+  const handleSelectionPending = useCallback((pending: boolean) => {
+    setGazeSelectionPending(pending);
+  }, []);
+
   useEffect(() => {
     if (calibrationStep === null) return;
     if (!detectionEnabled || camera.state.status !== 'active') {
@@ -142,6 +147,8 @@ export default function App() {
   const activeCalibrationTarget = calibrationStep === null
     ? null
     : CALIBRATION_TARGETS[calibrationStep] ?? null;
+  const gazeTrackWidth = Math.min(window.innerWidth * 0.8, 1100);
+  const gazeTrackLeft = (window.innerWidth - gazeTrackWidth) / 2;
 
   const clear = useCallback(() => {
     cancelSpeech();
@@ -196,6 +203,7 @@ export default function App() {
           calibration={calibration}
           onFeature={handleFeature}
           onGazePoint={handleGazePoint}
+          onSelectionPending={handleSelectionPending}
         />
       </main>
       {calibrationStep !== null && activeCalibrationTarget && (
@@ -213,10 +221,10 @@ export default function App() {
       {calibration && <div className="gaze-guide" aria-hidden="true" />}
       {calibration && gazePoint && (
         <div
-          className="gaze-indicator"
+          className={`gaze-indicator${gazeSelectionPending ? ' gaze-indicator--pending' : ''}`}
           role="img"
-          aria-label={`Estimated gaze position: ${Math.round(gazePoint.x * 100)} percent across the horizontal guide`}
-          style={{ left: `${gazePoint.x * 100}%`, top: '50%' }}
+          aria-label={`Estimated gaze position: ${Math.round(gazePoint.x * 100)} percent across the horizontal guide${gazeSelectionPending ? ', selecting soon' : ''}`}
+          style={{ left: `${gazeTrackLeft + gazePoint.x * gazeTrackWidth}px`, top: '50%' }}
         />
       )}
     </div>

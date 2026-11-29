@@ -135,8 +135,9 @@ body {
   position: fixed;
   z-index: 8;
   top: 50%;
-  left: 0;
-  right: 0;
+  left: 50%;
+  width: min(80vw, 1100px);
+  transform: translateX(-50%);
   border-top: 1px dashed rgba(0, 191, 255, 0.45);
   pointer-events: none;
 }
@@ -151,4 +152,11 @@ body {
   background: #00bfff;
   box-shadow: 0 0 0 5px rgba(0, 191, 255, 0.35);
   pointer-events: none;
+}
+.gaze-indicator--pending {
+  animation: gaze-point-blink 1.6s ease-in-out infinite;
+}
+@keyframes gaze-point-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.2; }
 }
