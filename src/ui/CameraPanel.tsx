@@ -19,6 +19,7 @@ interface Props {
   calibration: GazeCalibration | null;
   onFeature: (feature: GazeFeature) => void;
   onGazePoint: (point: ScreenPoint | null) => void;
+  onSelectionPending: (pending: boolean) => void;
 }
 
 const STATUS_TEXT: Record<CameraState['status'], string> = {
@@ -66,7 +67,7 @@ function eyePosition(landmarks: { x: number; y: number; z: number }[]): GazeFeat
 
 export function CameraPanel({
   state, detectionEnabled, onStartDetection, onStopDetection, onGaze, onTrackingStatus,
-  calibration, onFeature, onGazePoint,
+  calibration, onFeature, onGazePoint, onSelectionPending,
 }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -89,6 +90,13 @@ export function CameraPanel({
     let lastVideoTime = -1;
     let lastPointUpdate = 0;
     let smoothedPoint: ScreenPoint | null = null;
+    let selectionPending = false;
+
+    const updateSelectionPending = (pending: boolean) => {
+      if (selectionPending === pending) return;
+      selectionPending = pending;
+      onSelectionPending(pending);
+    };
 
     const run = async () => {
       try {
@@ -131,6 +139,7 @@ export function CameraPanel({
               dwellStarted = 0;
               acceptedUntilNeutral = false;
               smoothedPoint = null;
+              updateSelectionPending(false);
               if (now - lastPointUpdate >= 100) {
                 onGazePoint(null);
                 lastPointUpdate = now;
@@ -140,6 +149,7 @@ export function CameraPanel({
               dwellDirection = null;
               dwellStarted = 0;
               acceptedUntilNeutral = false;
+              updateSelectionPending(false);
               onTrackingStatus('Eye position ready. Complete gaze calibration to locate your gaze on the screen.');
             } else {
               const estimate = estimateScreenPoint(feature, calibration);
@@ -157,10 +167,13 @@ export function CameraPanel({
               dwellDirection = null;
               dwellStarted = 0;
               acceptedUntilNeutral = false;
+              updateSelectionPending(false);
               onTrackingStatus('Face detected. Looking at the centre — choose YES (left) or NO (right).');
             } else if (feature && calibration && acceptedUntilNeutral) {
+              updateSelectionPending(false);
               onTrackingStatus('Answer captured. Return your gaze to the centre before answering again.');
             } else if (feature && calibration && direction) {
+              updateSelectionPending(true);
               if (dwellDirection !== direction) {
                 dwellDirection = direction;
                 dwellStarted = now;
@@ -170,6 +183,7 @@ export function CameraPanel({
               if (elapsed >= DWELL_MS && now - lastAcceptedAt >= COOLDOWN_MS) {
                 lastAcceptedAt = now;
                 acceptedUntilNeutral = true;
+                updateSelectionPending(false);
                 onGaze(direction);
                 onTrackingStatus(`${label} detected and captured. Return to centre for the next answer.`);
               } else {
@@ -194,8 +208,9 @@ export function CameraPanel({
       cancelAnimationFrame(raf);
       landmarker?.close();
       onGazePoint(null);
+      updateSelectionPending(false);
     };
-  }, [detectionEnabled, state.status, state.stream, onGaze, onTrackingStatus, calibration, onFeature, onGazePoint]);
+  }, [detectionEnabled, state.status, state.stream, onGaze, onTrackingStatus, calibration, onFeature, onGazePoint, onSelectionPending]);
 
   const active = state.status === 'active';
   const detecting = detectionEnabled && active;
