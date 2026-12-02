@@ -165,7 +165,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <h1>Gaze Communicator</h1>
+        <h1>Eye Pilot</h1>
         <button type="button" className="btn" onClick={toggleMute} aria-pressed={muted}
           disabled={!speechSupported} title={speechSupported ? undefined : 'Speech is not supported in this browser'}>
           {!speechSupported ? 'Speech unavailable' : muted ? 'Speech off' : 'Speech on'}

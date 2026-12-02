@@ -1,4 +1,4 @@
-# Gaze Communicator (YES/NO prototype)
+# Eye Pilot (YES/NO prototype)
 
 React + TypeScript + Vite prototype for hands-free YES/NO communication using webcam-based gaze direction.
 
