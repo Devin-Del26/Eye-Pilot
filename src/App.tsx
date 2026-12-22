@@ -6,6 +6,7 @@ import { cancelSpeech, isSpeechSupported, speak } from './speech/speech';
 import { CameraPanel } from './ui/CameraPanel';
 import { OptionBoard } from './ui/OptionBoard';
 import { ResponseDisplay } from './ui/ResponseDisplay';
+import epLogo from './pictures/ep_logo.png';
 
 const CALIBRATION_POSITIONS = [0.15, 0.5, 0.85];
 const CALIBRATION_TARGETS = CALIBRATION_POSITIONS.flatMap((y) =>
@@ -165,7 +166,10 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <h1>Eye Pilot</h1>
+        <div className="brand">
+          <img className="brand-logo" src={epLogo} alt="" />
+          <h1>Eye Pilot</h1>
+        </div>
         <button type="button" className="btn" onClick={toggleMute} aria-pressed={muted}
           disabled={!speechSupported} title={speechSupported ? undefined : 'Speech is not supported in this browser'}>
           {!speechSupported ? 'Speech unavailable' : muted ? 'Speech off' : 'Speech on'}
