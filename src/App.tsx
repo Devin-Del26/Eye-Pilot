@@ -222,8 +222,8 @@ export default function App() {
           />
         </div>
       )}
-      {calibration && <div className="gaze-guide" aria-hidden="true" />}
-      {calibration && gazePoint && (
+      {detectionEnabled && calibration && <div className="gaze-guide" aria-hidden="true" />}
+      {detectionEnabled && calibration && gazePoint && (
         <div
           className={`gaze-indicator${gazeSelectionPending ? ' gaze-indicator--pending' : ''}`}
           role="img"
