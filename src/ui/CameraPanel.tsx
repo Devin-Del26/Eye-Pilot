@@ -15,6 +15,7 @@ interface Props {
   onStartDetection: (deviceId?: string) => void;
   onStopDetection: () => void;
   onGaze: (direction: 'screen-left' | 'screen-right') => void;
+  onEyesClosed: () => void;
   onTrackingStatus: (status: string) => void;
   calibration: GazeCalibration | null;
   onFeature: (feature: GazeFeature) => void;
@@ -34,6 +35,8 @@ const STATUS_TEXT: Record<CameraState['status'], string> = {
 
 const DWELL_MS = 1000;
 const COOLDOWN_MS = 2500;
+const EYES_CLOSED_MS = 2000;
+const CLOSED_EYE_RATIO = 0.18;
 const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 const WASM_URL = '/mediapipe/wasm';
 
@@ -56,18 +59,20 @@ function eyePosition(landmarks: { x: number; y: number; z: number }[]): GazeFeat
     positions.push({
       x: (iris.x - Math.min(left.x, right.x)) / width,
       y: (iris.y - Math.min(top.y, bottom.y)) / height,
+      eyeOpenness: height / width,
     });
   }
   if (positions.length !== 2) return null;
   return {
     x: positions.reduce((sum, position) => sum + position.x, 0) / positions.length,
     y: positions.reduce((sum, position) => sum + position.y, 0) / positions.length,
+    eyeOpenness: positions.reduce((sum, position) => sum + (position.eyeOpenness ?? 0), 0) / positions.length,
   };
 }
 
 export function CameraPanel({
   state, detectionEnabled, onStartDetection, onStopDetection, onGaze, onTrackingStatus,
-  calibration, onFeature, onGazePoint, onSelectionPending,
+  onEyesClosed, calibration, onFeature, onGazePoint, onSelectionPending,
 }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -91,6 +96,8 @@ export function CameraPanel({
     let lastPointUpdate = 0;
     let smoothedPoint: ScreenPoint | null = null;
     let selectionPending = false;
+    let eyesClosedStarted: number | null = null;
+    let closedActionTaken = false;
 
     const updateSelectionPending = (pending: boolean) => {
       if (selectionPending === pending) return;
@@ -131,10 +138,13 @@ export function CameraPanel({
             const face = result.faceLandmarks[0];
             const feature = face ? eyePosition(face) : null;
             let direction: 'screen-left' | 'screen-right' | null = null;
+            let eyesClosed = false;
 
             if (feature) onFeature(feature);
 
             if (!feature) {
+              eyesClosedStarted = null;
+              closedActionTaken = false;
               dwellDirection = null;
               dwellStarted = 0;
               acceptedUntilNeutral = false;
@@ -146,12 +156,38 @@ export function CameraPanel({
               }
               onTrackingStatus('Face/eyes not detected. Keep your face visible and look toward the screen.');
             } else if (!calibration) {
+              if ((feature.eyeOpenness ?? 1) < CLOSED_EYE_RATIO) {
+                if (eyesClosedStarted === null) eyesClosedStarted = now;
+                const elapsed = now - eyesClosedStarted;
+                eyesClosed = elapsed >= EYES_CLOSED_MS;
+                if (eyesClosed && !closedActionTaken) {
+                  closedActionTaken = true;
+                  onEyesClosed();
+                }
+              } else {
+                eyesClosedStarted = null;
+                closedActionTaken = false;
+              }
               dwellDirection = null;
               dwellStarted = 0;
               acceptedUntilNeutral = false;
               updateSelectionPending(false);
-              onTrackingStatus('Eye position ready. Complete gaze calibration to locate your gaze on the screen.');
+              onTrackingStatus(eyesClosed
+                ? 'Eyes closed — answer cleared'
+                : 'Eye position ready. Complete gaze calibration to locate your gaze on the screen.');
             } else {
+              if ((feature.eyeOpenness ?? 1) < CLOSED_EYE_RATIO) {
+                if (eyesClosedStarted === null) eyesClosedStarted = now;
+                const elapsed = now - eyesClosedStarted;
+                eyesClosed = elapsed >= EYES_CLOSED_MS;
+                if (eyesClosed && !closedActionTaken) {
+                  closedActionTaken = true;
+                  onEyesClosed();
+                }
+              } else {
+                eyesClosedStarted = null;
+                closedActionTaken = false;
+              }
               const estimate = estimateScreenPoint(feature, calibration);
               const point = stabilizeHorizontalPoint(estimate.x, smoothedPoint);
               smoothedPoint = point;
@@ -163,7 +199,13 @@ export function CameraPanel({
               else if (point.x > 0.57) direction = 'screen-right';
             }
 
-            if (feature && calibration && !direction) {
+            if (feature && eyesClosed) {
+              dwellDirection = null;
+              dwellStarted = 0;
+              acceptedUntilNeutral = false;
+              updateSelectionPending(false);
+              onTrackingStatus('Eyes closed — answer cleared');
+            } else if (feature && calibration && !direction) {
               dwellDirection = null;
               dwellStarted = 0;
               acceptedUntilNeutral = false;

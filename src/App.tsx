@@ -203,6 +203,7 @@ export default function App() {
           onStartDetection={startDetection}
           onStopDetection={stopDetection}
           onGaze={handleGaze}
+          onEyesClosed={clear}
           onTrackingStatus={setGazeStatus}
           calibration={calibration}
           onFeature={handleFeature}

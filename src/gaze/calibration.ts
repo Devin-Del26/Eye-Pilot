@@ -1,6 +1,7 @@
 export interface GazeFeature {
   x: number;
   y: number;
+  eyeOpenness?: number;
 }
 
 export interface ScreenPoint {
